@@ -262,6 +262,45 @@ test('sellers are scoped to their own shop', async () => {
   assert.ok(list.body.data.every((s) => s.shopId === 'shop_a'))
 })
 
+test('admin can list users and reset a password', async () => {
+  await User.create({
+    fullName: 'Reset Me',
+    username: 'reset_me',
+    passwordHash: await bcrypt.hash('oldpass123', 10),
+    role: 'seller',
+    shopId: 'shop_a'
+  })
+
+  const forbidden = await api('/api/v1/users', { token: sellerToken })
+  assert.equal(forbidden.status, 403)
+
+  const list = await api('/api/v1/users', { token: adminToken })
+  assert.equal(list.status, 200)
+  const target = list.body.data.find((u) => u.username === 'reset_me')
+  assert.ok(target)
+  assert.equal(target.passwordHash, undefined)
+
+  const weak = await api(`/api/v1/users/${target.id}/password`, {
+    method: 'PUT',
+    token: adminToken,
+    body: { newPassword: '123' }
+  })
+  assert.equal(weak.status, 400)
+
+  const reset = await api(`/api/v1/users/${target.id}/password`, {
+    method: 'PUT',
+    token: adminToken,
+    body: { newPassword: 'brandnew99' }
+  })
+  assert.equal(reset.status, 200)
+
+  const login = await api('/api/v1/auth/login', {
+    method: 'POST',
+    body: { username: 'reset_me', password: 'brandnew99' }
+  })
+  assert.equal(login.status, 200)
+})
+
 test('login lockout blocks after repeated failures', async () => {
   for (let i = 0; i < 5; i += 1) {
     const res = await api('/api/v1/auth/login', {

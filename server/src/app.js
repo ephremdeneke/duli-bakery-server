@@ -4,6 +4,7 @@ import morgan from 'morgan'
 import 'express-async-errors'
 
 import authRoutes from './routes/auth.js'
+import usersRoutes from './routes/users.js'
 import ingredientsRoutes from './routes/ingredients.js'
 import productsRoutes from './routes/products.js'
 import transfersRoutes from './routes/transfers.js'
@@ -27,6 +28,7 @@ app.get('/api/v1/health', (req, res) => {
 })
 
 app.use('/api/v1/auth', rateLimit({ windowMs: 60000, max: 20 }), authRoutes)
+app.use('/api/v1/users', authenticate, usersRoutes)
 app.use('/api/v1/ingredients', authenticate, ingredientsRoutes)
 app.use('/api/v1/products', authenticate, productsRoutes)
 app.use('/api/v1/suppliers', authenticate, suppliersRoutes)

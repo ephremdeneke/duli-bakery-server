@@ -29,6 +29,16 @@ export function clearFailures(key) {
   attempts.delete(key)
 }
 
+export function clearUserFailures(username) {
+  if (!username) return
+  const suffix = `:${username.toLowerCase()}`
+  for (const key of attempts.keys()) {
+    if (key.endsWith(suffix)) {
+      attempts.delete(key)
+    }
+  }
+}
+
 export function loginLockout() {
   return (req, res, next) => {
     const username = (req.body && req.body.username) ? String(req.body.username).trim().toLowerCase() : ''
