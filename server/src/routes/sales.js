@@ -3,6 +3,7 @@ import Product from '../models/Product.js'
 import ShopInventory from '../models/ShopInventory.js'
 import Sale from '../models/Sale.js'
 import { requireRole } from '../middleware/auth.js'
+import { getPagination, buildPagination } from '../utils/paginate.js'
 
 const router = express.Router()
 
@@ -26,8 +27,22 @@ router.get('/', requireRole(['admin', 'seller']), async (req, res) => {
     }
   }
 
-  const sales = await Sale.find(query).sort('-date')
-  return res.json({ success: true, data: sales })
+  const pagination = getPagination(req)
+
+  let sales
+  let total
+  if (pagination) {
+    total = await Sale.countDocuments(query)
+    sales = await Sale.find(query).sort('-date').skip(pagination.skip).limit(pagination.limit)
+  } else {
+    sales = await Sale.find(query).sort('-date')
+  }
+
+  return res.json({
+    success: true,
+    data: sales,
+    ...(pagination ? { pagination: buildPagination(pagination, total) } : {})
+  })
 })
 
 router.post('/', requireRole(['admin', 'seller']), async (req, res) => {

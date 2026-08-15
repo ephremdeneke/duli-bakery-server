@@ -2,12 +2,108 @@
 import Ingredient from '../models/Ingredient.js'
 import IngredientTransaction from '../models/IngredientTransaction.js'
 import { requireRole } from '../middleware/auth.js'
+import { getPagination, buildPagination } from '../utils/paginate.js'
 
 const router = express.Router()
 
+async function handlePurchase(req, res) {
+  const { name, quantity, unitCost, supplier, date, unit = 'kg', reorderThreshold = 0, reason } = req.body
+
+  if (!name || quantity == null || unitCost == null) {
+    return res.status(400).json({ success: false, error: 'missingFields', message: 'name, quantity, and unitCost are required' })
+  }
+
+  const normalizedName = name.trim()
+  const existing = await Ingredient.findOne({ name: { $regex: new RegExp(`^${normalizedName}$`, 'i') } })
+  const purchaseDate = date ? new Date(date) : new Date()
+
+  let ingredient
+  if (existing) {
+    existing.quantity += Number(quantity)
+    existing.unitCost = Number(unitCost)
+    existing.supplier = supplier || existing.supplier
+    existing.lastPurchase = purchaseDate
+    existing.unit = unit || existing.unit
+    existing.reorderThreshold = Number(reorderThreshold)
+    ingredient = await existing.save()
+  } else {
+    ingredient = await Ingredient.create({
+      name: normalizedName,
+      quantity: Number(quantity),
+      unit,
+      unitCost: Number(unitCost),
+      supplier: supplier || '',
+      lastPurchase: purchaseDate,
+      reorderThreshold: Number(reorderThreshold)
+    })
+  }
+
+  await IngredientTransaction.create({
+    type: 'purchase',
+    ingredientId: ingredient.id,
+    ingredientName: ingredient.name,
+    quantity: Number(quantity),
+    unitCost: Number(unitCost),
+    totalCost: Number(quantity) * Number(unitCost),
+    date: purchaseDate,
+    supplier: supplier || null,
+    reason: reason || null
+  })
+
+  return res.status(201).json({ success: true, data: ingredient })
+}
+
+async function handleUsage(req, res) {
+  const { ingredientId, quantity, date, reason } = req.body
+
+  if (!ingredientId || quantity == null) {
+    return res.status(400).json({ success: false, error: 'missingFields', message: 'ingredientId and quantity are required' })
+  }
+
+  const ingredient = await Ingredient.findById(ingredientId)
+  if (!ingredient) {
+    return res.status(404).json({ success: false, error: 'notFound', message: 'Ingredient not found' })
+  }
+
+  if (ingredient.quantity < Number(quantity)) {
+    return res.status(400).json({ success: false, error: 'insufficientStock', message: 'There is not enough stock for this usage' })
+  }
+
+  ingredient.quantity -= Number(quantity)
+  await ingredient.save()
+
+  await IngredientTransaction.create({
+    type: 'usage',
+    ingredientId: ingredient.id,
+    ingredientName: ingredient.name,
+    quantity: Number(quantity),
+    unitCost: ingredient.unitCost,
+    totalCost: Number(quantity) * ingredient.unitCost,
+    date: date ? new Date(date) : new Date(),
+    supplier: null,
+    reason: reason || null
+  })
+
+  return res.status(201).json({ success: true, data: ingredient })
+}
+
 router.get('/', async (req, res) => {
-  const ingredients = await Ingredient.find().sort('name')
-  return res.json({ success: true, data: ingredients })
+  const pagination = getPagination(req)
+
+  let ingredients
+  let total
+  if (pagination) {
+    total = await Ingredient.countDocuments()
+    ingredients = await Ingredient.find().sort('name').skip(pagination.skip).limit(pagination.limit)
+  } else {
+    ingredients = await Ingredient.find().sort('name')
+  }
+
+  return res.json({
+    success: true,
+    data: ingredients,
+    ...(pagination ? { pagination: buildPagination(pagination, total) } : {})
+  })
 })
 
 router.get('/:id', async (req, res) => {
@@ -87,171 +183,21 @@ router.post('/', requireRole(['admin']), async (req, res) => {
 })
 
 router.post('/transactions', requireRole(['admin']), async (req, res) => {
-  const { type = 'purchase', ingredientId, name, quantity, unitCost, supplier, date, unit = 'kg', reorderThreshold = 0, reason } = req.body
-
-  if (quantity == null) {
-    return res.status(400).json({ success: false, error: 'missingFields', message: 'quantity is required' })
-  }
+  const { type = 'purchase' } = req.body
 
   if (type === 'purchase') {
-    const normalizedName = (name || '').trim()
-    if (!normalizedName) {
-      return res.status(400).json({ success: false, error: 'missingFields', message: 'name is required' })
-    }
-
-    const existing = await Ingredient.findOne({ name: { $regex: new RegExp(`^${normalizedName}$`, 'i') } })
-    const purchaseDate = date ? new Date(date) : new Date()
-
-    let ingredient
-    if (existing) {
-      existing.quantity += Number(quantity)
-      existing.unitCost = Number(unitCost)
-      existing.supplier = supplier || existing.supplier
-      existing.lastPurchase = purchaseDate
-      existing.unit = unit || existing.unit
-      existing.reorderThreshold = Number(reorderThreshold)
-      ingredient = await existing.save()
-    } else {
-      ingredient = await Ingredient.create({
-        name: normalizedName,
-        quantity: Number(quantity),
-        unit,
-        unitCost: Number(unitCost),
-        supplier: supplier || '',
-        lastPurchase: purchaseDate,
-        reorderThreshold: Number(reorderThreshold)
-      })
-    }
-
-    await IngredientTransaction.create({
-      type: 'purchase',
-      ingredientId: ingredient.id,
-      ingredientName: ingredient.name,
-      quantity: Number(quantity),
-      unitCost: Number(unitCost),
-      totalCost: Number(quantity) * Number(unitCost),
-      date: purchaseDate,
-      supplier: supplier || null,
-      reason: null
-    })
-
-    return res.status(201).json({ success: true, data: ingredient })
+    return handlePurchase(req, res)
   }
 
   if (type === 'usage') {
-    if (!ingredientId) {
-      return res.status(400).json({ success: false, error: 'missingFields', message: 'ingredientId is required' })
-    }
-
-    const ingredient = await Ingredient.findById(ingredientId)
-    if (!ingredient) {
-      return res.status(404).json({ success: false, error: 'notFound', message: 'Ingredient not found' })
-    }
-
-    if (ingredient.quantity < Number(quantity)) {
-      return res.status(400).json({ success: false, error: 'insufficientStock', message: 'There is not enough stock for this usage' })
-    }
-
-    ingredient.quantity -= Number(quantity)
-    await ingredient.save()
-
-    await IngredientTransaction.create({
-      type: 'usage',
-      ingredientId: ingredient.id,
-      ingredientName: ingredient.name,
-      quantity: Number(quantity),
-      unitCost: ingredient.unitCost,
-      totalCost: Number(quantity) * ingredient.unitCost,
-      date: date ? new Date(date) : new Date(),
-      supplier: null,
-      reason: reason || null
-    })
-
-    return res.status(201).json({ success: true, data: ingredient })
+    return handleUsage(req, res)
   }
 
   return res.status(400).json({ success: false, error: 'invalidType', message: 'Unsupported transaction type' })
 })
 
-router.post('/purchase', requireRole(['admin']), async (req, res) => {
-  const { name, quantity, unitCost, supplier, date, unit = 'kg', reorderThreshold = 0 } = req.body
+router.post('/purchase', requireRole(['admin']), handlePurchase)
 
-  if (!name || quantity == null || unitCost == null) {
-    return res.status(400).json({ success: false, error: 'missingFields', message: 'name, quantity, and unitCost are required' })
-  }
-
-  const normalizedName = name.trim()
-  const existing = await Ingredient.findOne({ name: { $regex: new RegExp(`^${normalizedName}$`, 'i') } })
-  const purchaseDate = date ? new Date(date) : new Date()
-
-  let ingredient
-  if (existing) {
-    existing.quantity += Number(quantity)
-    existing.unitCost = Number(unitCost)
-    existing.supplier = supplier || existing.supplier
-    existing.lastPurchase = purchaseDate
-    existing.unit = unit || existing.unit
-    existing.reorderThreshold = Number(reorderThreshold)
-    ingredient = await existing.save()
-  } else {
-    ingredient = await Ingredient.create({
-      name: normalizedName,
-      quantity: Number(quantity),
-      unit,
-      unitCost: Number(unitCost),
-      supplier: supplier || '',
-      lastPurchase: purchaseDate,
-      reorderThreshold: Number(reorderThreshold)
-    })
-  }
-
-  await IngredientTransaction.create({
-    type: 'purchase',
-    ingredientId: ingredient.id,
-    ingredientName: ingredient.name,
-    quantity: Number(quantity),
-    unitCost: Number(unitCost),
-    totalCost: Number(quantity) * Number(unitCost),
-    date: purchaseDate,
-    supplier: supplier || null,
-    reason: null
-  })
-
-  return res.status(201).json({ success: true, data: ingredient })
-})
-
-router.post('/usage', requireRole(['admin']), async (req, res) => {
-  const { ingredientId, quantity, date, reason } = req.body
-
-  if (!ingredientId || quantity == null) {
-    return res.status(400).json({ success: false, error: 'missingFields', message: 'ingredientId and quantity are required' })
-  }
-
-  const ingredient = await Ingredient.findById(ingredientId)
-  if (!ingredient) {
-    return res.status(404).json({ success: false, error: 'notFound', message: 'Ingredient not found' })
-  }
-
-  if (ingredient.quantity < Number(quantity)) {
-    return res.status(400).json({ success: false, error: 'insufficientStock', message: 'There is not enough stock for this usage' })
-  }
-
-  ingredient.quantity -= Number(quantity)
-  await ingredient.save()
-
-  await IngredientTransaction.create({
-    type: 'usage',
-    ingredientId: ingredient.id,
-    ingredientName: ingredient.name,
-    quantity: Number(quantity),
-    unitCost: ingredient.unitCost,
-    totalCost: Number(quantity) * ingredient.unitCost,
-    date: date ? new Date(date) : new Date(),
-    supplier: null,
-    reason: reason || null
-  })
-
-  return res.status(201).json({ success: true, data: ingredient })
-})
+router.post('/usage', requireRole(['admin']), handleUsage)
 
 export default router

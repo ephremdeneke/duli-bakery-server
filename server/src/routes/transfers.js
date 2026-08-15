@@ -3,12 +3,27 @@ import Product from '../models/Product.js'
 import ShopInventory from '../models/ShopInventory.js'
 import Transfer from '../models/Transfer.js'
 import { requireRole } from '../middleware/auth.js'
+import { getPagination, buildPagination } from '../utils/paginate.js'
 
 const router = express.Router()
 
 router.get('/', requireRole(['admin']), async (req, res) => {
-  const transfers = await Transfer.find().sort('-date')
-  return res.json({ success: true, data: transfers })
+  const pagination = getPagination(req)
+
+  let transfers
+  let total
+  if (pagination) {
+    total = await Transfer.countDocuments()
+    transfers = await Transfer.find().sort('-date').skip(pagination.skip).limit(pagination.limit)
+  } else {
+    transfers = await Transfer.find().sort('-date')
+  }
+
+  return res.json({
+    success: true,
+    data: transfers,
+    ...(pagination ? { pagination: buildPagination(pagination, total) } : {})
+  })
 })
 
 router.post('/', requireRole(['admin']), async (req, res) => {

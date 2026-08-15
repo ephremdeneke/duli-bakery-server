@@ -1,12 +1,27 @@
 import express from 'express'
 import Supplier from '../models/Supplier.js'
 import { requireRole } from '../middleware/auth.js'
+import { getPagination, buildPagination } from '../utils/paginate.js'
 
 const router = express.Router()
 
 router.get('/', requireRole(['admin']), async (req, res) => {
-  const suppliers = await Supplier.find().sort('name')
-  return res.json({ success: true, data: suppliers })
+  const pagination = getPagination(req)
+
+  let suppliers
+  let total
+  if (pagination) {
+    total = await Supplier.countDocuments()
+    suppliers = await Supplier.find().sort('name').skip(pagination.skip).limit(pagination.limit)
+  } else {
+    suppliers = await Supplier.find().sort('name')
+  }
+
+  return res.json({
+    success: true,
+    data: suppliers,
+    ...(pagination ? { pagination: buildPagination(pagination, total) } : {})
+  })
 })
 
 router.get('/:id', requireRole(['admin']), async (req, res) => {

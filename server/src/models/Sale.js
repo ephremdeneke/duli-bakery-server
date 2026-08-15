@@ -14,4 +14,7 @@ const saleSchema = new mongoose.Schema(
   { timestamps: true }
 )
 
+saleSchema.index({ shopId: 1, date: -1 })
+saleSchema.index({ date: -1 })
+
 export default mongoose.models.Sale || mongoose.model('Sale', saleSchema)

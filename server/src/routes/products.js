@@ -4,12 +4,27 @@ import Production from '../models/Production.js'
 import Ingredient from '../models/Ingredient.js'
 import IngredientTransaction from '../models/IngredientTransaction.js'
 import { requireRole } from '../middleware/auth.js'
+import { getPagination, buildPagination } from '../utils/paginate.js'
 
 const router = express.Router()
 
 router.get('/', async (req, res) => {
-  const products = await Product.find().sort('name')
-  return res.json({ success: true, data: products })
+  const pagination = getPagination(req)
+
+  let products
+  let total
+  if (pagination) {
+    total = await Product.countDocuments()
+    products = await Product.find().sort('name').skip(pagination.skip).limit(pagination.limit)
+  } else {
+    products = await Product.find().sort('name')
+  }
+
+  return res.json({
+    success: true,
+    data: products,
+    ...(pagination ? { pagination: buildPagination(pagination, total) } : {})
+  })
 })
 
 router.post('/', requireRole(['admin']), async (req, res) => {
@@ -69,8 +84,22 @@ router.delete('/:id', requireRole(['admin']), async (req, res) => {
 })
 
 router.get('/production', requireRole(['admin']), async (req, res) => {
-  const productionLogs = await Production.find().sort('-date')
-  return res.json({ success: true, data: productionLogs })
+  const pagination = getPagination(req)
+
+  let productionLogs
+  let total
+  if (pagination) {
+    total = await Production.countDocuments()
+    productionLogs = await Production.find().sort('-date').skip(pagination.skip).limit(pagination.limit)
+  } else {
+    productionLogs = await Production.find().sort('-date')
+  }
+
+  return res.json({
+    success: true,
+    data: productionLogs,
+    ...(pagination ? { pagination: buildPagination(pagination, total) } : {})
+  })
 })
 
 router.post('/production', requireRole(['admin']), async (req, res) => {

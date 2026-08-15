@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "nodemon --watch src --exec node src/index.js",
     "start": "node src/index.js",
+    "test": "node --test",
     "seed": "node src/data/seed.js"
   },
   "dependencies": {

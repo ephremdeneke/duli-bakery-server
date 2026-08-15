@@ -15,4 +15,7 @@ const transactionSchema = new mongoose.Schema(
   { timestamps: true }
 )
 
+transactionSchema.index({ date: -1 })
+transactionSchema.index({ ingredientId: 1, date: -1 })
+
 export default mongoose.models.IngredientTransaction || mongoose.model('IngredientTransaction', transactionSchema)
