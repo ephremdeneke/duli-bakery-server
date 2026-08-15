@@ -5,8 +5,8 @@ This folder contains the Node.js backend for the Bakery Management System. It ex
 ## Setup
 
 1. Copy `.env.example` to `.env`
-2. Set `MONGODB_URI` to your MongoDB Atlas connection string
-3. Set `JWT_SECRET` to a secure random value
+2. Set `MONGODB_URI` to your MongoDB connection string (default local: `mongodb://127.0.0.1:27017/bakeryms`)
+3. Set `JWT_SECRET` to a secure random value (at least 16 characters)
 
 ## Install
 
@@ -20,6 +20,24 @@ npm install
 ```bash
 npm run dev
 ```
+
+## Tests
+
+The integration test suite runs against a separate `bakeryms_test` database and requires a running MongoDB:
+
+```bash
+npm test
+```
+
+## Docker
+
+Run the API with MongoDB using Docker Compose from the repository root:
+
+```bash
+docker compose up --build
+```
+
+The API is exposed on `http://localhost:5000`. Set a real `JWT_SECRET` in `docker-compose.yml` before any real deployment.
 
 ## Default seeded accounts
 
