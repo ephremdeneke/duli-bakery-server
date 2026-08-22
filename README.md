@@ -1,6 +1,6 @@
 # duli-bakery-server
 
-Bakery management system backend: authentication, inventory, production, transfers, sales, and audit logging.
+Bakery management system: authentication, inventory, production, transfers, sales, expenses, and audit logging.
 
 ## Structure
 
@@ -16,4 +16,9 @@ npm install
 npm run dev
 ```
 
-See `server/README.md` for setup, seeded accounts, tests, and Docker instructions.
+## Deployment on another PC
+
+See **[DEPLOYMENT.md](./DEPLOYMENT.md)** for full instructions:
+- **Option A (recommended):** Docker — one command, includes MongoDB + API + frontend
+- **Option B:** Manual — requires Node.js 18+ and MongoDB 6/7
+

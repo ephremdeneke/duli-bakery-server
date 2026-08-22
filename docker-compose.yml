@@ -6,20 +6,37 @@ services:
       - mongo-data:/data/db
     ports:
       - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   api:
     build: ./server
     restart: unless-stopped
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
     environment:
       # Change this secret before any real deployment
-      JWT_SECRET: change-me-in-compose
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-compose}
       MONGODB_URI: mongodb://mongo:27017/bakeryms
       PORT: 5000
       NODE_ENV: production
     ports:
       - "5000:5000"
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: /api/v1
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
 
 volumes:
   mongo-data:

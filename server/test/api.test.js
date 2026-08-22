@@ -322,3 +322,58 @@ test('login lockout blocks after repeated failures', async () => {
   })
   assert.equal(lockedCorrect.status, 429)
 })
+
+test('expenses CRUD works and validates category', async () => {
+  const created = await api('/api/v1/expenses', {
+    method: 'POST',
+    token: adminToken,
+    body: { category: 'salary', title: 'January Salary', amount: 12000, date: '2024-01-30' }
+  })
+  assert.equal(created.status, 201)
+  assert.equal(created.body.data.category, 'salary')
+  assert.equal(created.body.data.amount, 12000)
+
+  const invalid = await api('/api/v1/expenses', {
+    method: 'POST',
+    token: adminToken,
+    body: { category: 'vacation', title: 'Bad', amount: 100 }
+  })
+  assert.equal(invalid.status, 400)
+
+  const missing = await api('/api/v1/expenses', {
+    method: 'POST',
+    token: adminToken,
+    body: { category: 'rental' }
+  })
+  assert.equal(missing.status, 400)
+
+  const sellerCreated = await api('/api/v1/expenses', {
+    method: 'POST',
+    token: sellerToken,
+    body: { category: 'electric', title: 'Shop A Electric', amount: 500 }
+  })
+  assert.equal(sellerCreated.status, 201)
+  assert.equal(sellerCreated.body.data.shopId, 'shop_a')
+
+  const updated = await api(`/api/v1/expenses/${created.body.data._id}`, {
+    method: 'PUT',
+    token: adminToken,
+    body: { amount: 13000 }
+  })
+  assert.equal(updated.status, 200)
+  assert.equal(updated.body.data.amount, 13000)
+
+  const listAdmin = await api('/api/v1/expenses', { token: adminToken })
+  assert.equal(listAdmin.status, 200)
+  assert.ok(listAdmin.body.data.length >= 2)
+
+  const listSeller = await api('/api/v1/expenses', { token: sellerToken })
+  assert.equal(listSeller.status, 200)
+  assert.ok(listSeller.body.data.every((e) => e.shopId === 'shop_a' || e.shopId === null))
+
+  const removed = await api(`/api/v1/expenses/${created.body.data._id}`, {
+    method: 'DELETE',
+    token: adminToken
+  })
+  assert.equal(removed.status, 200)
+})

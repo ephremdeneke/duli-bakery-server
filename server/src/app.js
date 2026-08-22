@@ -12,6 +12,7 @@ import suppliersRoutes from './routes/suppliers.js'
 import shopsRoutes from './routes/shops.js'
 import shopInventoriesRoutes from './routes/shopInventories.js'
 import salesRoutes from './routes/sales.js'
+import expensesRoutes from './routes/expenses.js'
 import auditRoutes from './routes/audit.js'
 import { authenticate } from './middleware/auth.js'
 import { rateLimit } from './middleware/rateLimit.js'
@@ -36,6 +37,7 @@ app.use('/api/v1/shops', authenticate, shopsRoutes)
 app.use('/api/v1/shop-inventories', authenticate, shopInventoriesRoutes)
 app.use('/api/v1/transfers', authenticate, transfersRoutes)
 app.use('/api/v1/sales', authenticate, salesRoutes)
+app.use('/api/v1/expenses', authenticate, expensesRoutes)
 app.use('/api/v1/audit', authenticate, auditRoutes)
 
 app.use(errorHandler)

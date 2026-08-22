@@ -11,6 +11,7 @@ import Sale from '../models/Sale.js'
 import Production from '../models/Production.js'
 import Transfer from '../models/Transfer.js'
 import IngredientTransaction from '../models/IngredientTransaction.js'
+import Expense from '../models/Expense.js'
 import Shop from '../models/Shop.js'
 import bcrypt from 'bcryptjs'
 
@@ -29,6 +30,7 @@ async function seed() {
     Production.deleteMany(),
     Transfer.deleteMany(),
     IngredientTransaction.deleteMany(),
+    Expense.deleteMany(),
     Shop.deleteMany()
   ])
 
@@ -36,14 +38,13 @@ async function seed() {
 
   const users = await User.create([
     { fullName: 'System Admin', username: 'admin', passwordHash, role: 'admin', shopId: null },
-    { fullName: 'shop one', username: 'shop_one', passwordHash, role: 'seller', shopId: 'shop_a' },
-    { fullName: 'shop two', username: 'shop_two', passwordHash, role: 'seller', shopId: 'shop_b' }
+    { fullName: 'Gombora', username: 'gombora', passwordHash, role: 'seller', shopId: 'shop_a' },
+    { fullName: 'Hospital', username: 'hospital', passwordHash, role: 'seller', shopId: 'shop_b' }
   ])
 
   await Shop.create([
-    { shopId: 'shop_a', name: 'shop one', displayName: 'Shop One', nameAm: 'ቅርንጫፍ አንድ' },
-    { shopId: 'shop_b', name: 'Kazanchis Shop', displayName: 'Kazanchis Shop', nameAm: 'ቅርንጫፍ ሁለት' },
-    { shopId: 'shop_c', name: 'External Retail', displayName: 'External Retail', nameAm: 'የውጪ ሽያጭ' }
+    { shopId: 'shop_a', name: 'Gombora', displayName: 'Gombora', nameAm: 'ጎምቦራ' },
+    { shopId: 'shop_b', name: 'Hospital', displayName: 'Hospital', nameAm: 'ሆስፒታል' }
   ])
 
   const ingredients = await Ingredient.create([
@@ -63,33 +64,55 @@ async function seed() {
   ])
 
   const products = await Product.create([
-    { name: 'Sourdough Bread', quantity: 45, unit: 'loaves', price: 5.0 },
-    { name: 'Croissant', quantity: 120, unit: 'pieces', price: 2.5 },
-    { name: 'Chocolate Cake', quantity: 8, unit: 'whole cakes', price: 35.0 },
-    { name: 'Blueberry Muffin', quantity: 60, unit: 'pieces', price: 3.0 },
-    { name: 'Baguette', quantity: 30, unit: 'loaves', price: 4.0 }
+    { name: 'Normal Bread 20', nameAm: 'ᓓርማል ዳቦ ባለ 20', quantity: 50, unit: 'pieces', price: 20 },
+    { name: 'Normal Bread 30', nameAm: 'ᓓርማል ዳቦ ባለ 30', quantity: 50, unit: 'pieces', price: 30 },
+    { name: 'Slice Cake', nameAm: 'ስላይስ ኬክ', quantity: 30, unit: 'pieces', price: 80 },
+    { name: 'Sweet Slice', nameAm: 'ስላይስ ጣፋጭ', quantity: 30, unit: 'pieces', price: 80 },
+    { name: 'Mini Donut', nameAm: 'ሚኒ ዶናት', quantity: 40, unit: 'pieces', price: 80 },
+    { name: 'Muffin', nameAm: 'ሙፊን', quantity: 40, unit: 'pieces', price: 40 },
+    { name: 'Donut', nameAm: 'ዶናት', quantity: 40, unit: 'pieces', price: 70 },
+    { name: 'Bolbolina', nameAm: 'ቦልቦሊና', quantity: 40, unit: 'pieces', price: 40 },
+    { name: 'Biscuit', nameAm: 'ብስኩት', quantity: 50, unit: 'pieces', price: 30 },
+    { name: 'Samosa', nameAm: 'ሳንቡሳ', quantity: 50, unit: 'pieces', price: 30 },
+    { name: 'Mukhnashnya', nameAm: 'ሙክንሻኛ', quantity: 30, unit: 'pieces', price: 50 },
+    { name: 'Tekorach', nameAm: 'ተቆራጭ', quantity: 30, unit: 'pieces', price: 80 },
+    { name: 'Brownie', nameAm: 'ብራውኒ', quantity: 30, unit: 'pieces', price: 80 },
+    { name: 'Ambash', nameAm: 'አምባሽ', quantity: 20, unit: 'pieces', price: 200 },
+    { name: 'Injera', nameAm: 'እንጀራ', quantity: 50, unit: 'pieces', price: 30 },
+    { name: 'Mafin', nameAm: 'ማፍን', quantity: 30, unit: 'pieces', price: 80 },
+    { name: 'Cup Cake', nameAm: 'ካብ ኬክ', quantity: 30, unit: 'pieces', price: 80 },
+    { name: 'Raisin/Zebib', nameAm: 'ዘቢብ', quantity: 30, unit: 'pieces', price: 80 },
+    { name: 'Tiramisu', nameAm: 'ቴራሚሱ', quantity: 20, unit: 'pieces', price: 100 },
+    { name: 'Ciabatta', nameAm: 'ቻባታ', quantity: 50, unit: 'pieces', price: 10 },
+    { name: 'Cake', nameAm: 'ኬክ', quantity: 10, unit: 'pieces', price: 1000 },
+    { name: 'Box Cake', nameAm: 'ቦቅስኛ ኬክ', quantity: 20, unit: 'pieces', price: 50 },
+    { name: 'Cake Slice', nameAm: 'ተቆራጭ ኬክ', quantity: 30, unit: 'pieces', price: 100 },
+    { name: 'Cookies -1', nameAm: 'ኩኪስ -1', quantity: 15, unit: 'pieces', price: 600 },
+    { name: 'Cookies -2', nameAm: 'ኩኪስ -2', quantity: 20, unit: 'pieces', price: 350 },
+    { name: 'Cookies -3', nameAm: 'ኩኪስ -3', quantity: 25, unit: 'pieces', price: 200 },
+    { name: 'Barley Bread', nameAm: 'የገብስ ዳቦ', quantity: 50, unit: 'pieces', price: 20 }
   ])
 
   await ShopInventory.create([
-    { productId: products[0].id, shopId: 'shop_a', quantity: 10 },
-    { productId: products[1].id, shopId: 'shop_a', quantity: 25 },
-    { productId: products[3].id, shopId: 'shop_a', quantity: 15 },
-    { productId: products[0].id, shopId: 'shop_b', quantity: 5 },
+    { productId: products[0].id, shopId: 'shop_a', quantity: 20 },
+    { productId: products[1].id, shopId: 'shop_a', quantity: 15 },
+    { productId: products[2].id, shopId: 'shop_a', quantity: 10 },
+    { productId: products[0].id, shopId: 'shop_b', quantity: 25 },
     { productId: products[1].id, shopId: 'shop_b', quantity: 20 },
-    { productId: products[4].id, shopId: 'shop_b', quantity: 10 }
+    { productId: products[3].id, shopId: 'shop_b', quantity: 12 }
   ])
 
   await Sale.create([
-    { productId: products[0].id, productName: products[0].name, quantity: 20, price: 5.0, revenue: 100, date: new Date('2024-01-20'), shopId: 'shop_a', createdBy: users[1].id },
-    { productId: products[1].id, productName: products[1].name, quantity: 50, price: 2.5, revenue: 125, date: new Date('2024-01-20'), shopId: 'shop_a', createdBy: users[1].id },
-    { productId: products[3].id, productName: products[3].name, quantity: 30, price: 3.0, revenue: 90, date: new Date('2024-01-20'), shopId: 'shop_b', createdBy: users[2].id },
-    { productId: products[0].id, productName: products[0].name, quantity: 15, price: 5.0, revenue: 75, date: new Date('2024-01-19'), shopId: 'shop_b', createdBy: users[2].id }
+    { productId: products[0].id, productName: products[0].name, quantity: 20, price: 20, revenue: 400, date: new Date('2024-01-20'), shopId: 'shop_a', createdBy: users[1].id },
+    { productId: products[2].id, productName: products[2].name, quantity: 10, price: 80, revenue: 800, date: new Date('2024-01-20'), shopId: 'shop_a', createdBy: users[1].id },
+    { productId: products[5].id, productName: products[5].name, quantity: 15, price: 40, revenue: 600, date: new Date('2024-01-20'), shopId: 'shop_b', createdBy: users[2].id },
+    { productId: products[0].id, productName: products[0].name, quantity: 25, price: 20, revenue: 500, date: new Date('2024-01-19'), shopId: 'shop_b', createdBy: users[2].id }
   ])
 
   await Production.create([
     { productId: products[0].id, productName: products[0].name, quantity: 50, date: new Date('2024-01-20'), ingredientsUsed: [{ name: 'Flour', quantity: 25 }, { name: 'Yeast', quantity: 1 }] },
-    { productId: products[1].id, productName: products[1].name, quantity: 60, date: new Date('2024-01-20'), ingredientsUsed: [{ name: 'Flour', quantity: 20 }, { name: 'Butter', quantity: 15 }] },
-    { productId: products[3].id, productName: products[3].name, quantity: 40, date: new Date('2024-01-19'), ingredientsUsed: [{ name: 'Flour', quantity: 12 }, { name: 'Sugar', quantity: 8 }, { name: 'Eggs', quantity: 4 }] }
+    { productId: products[1].id, productName: products[1].name, quantity: 40, date: new Date('2024-01-20'), ingredientsUsed: [{ name: 'Flour', quantity: 20 }, { name: 'Butter', quantity: 15 }] },
+    { productId: products[5].id, productName: products[5].name, quantity: 30, date: new Date('2024-01-19'), ingredientsUsed: [{ name: 'Flour', quantity: 12 }, { name: 'Sugar', quantity: 8 }, { name: 'Eggs', quantity: 4 }] }
   ])
 
   await Transfer.create([
@@ -107,11 +130,23 @@ async function seed() {
     { type: 'usage', ingredientId: ingredients[2].id, ingredientName: ingredients[2].name, quantity: 12, unitCost: 3.0, totalCost: 36, date: new Date('2024-01-19'), supplier: null, reason: 'Production Batch 3' }
   ])
 
+  await Expense.create([
+    { category: 'salary', title: 'Gombora Staff Salary', amount: 12000, description: 'Monthly salary', date: new Date('2024-01-30'), shopId: 'shop_a', createdBy: users[0].id },
+    { category: 'salary', title: 'Hospital Staff Salary', amount: 10000, description: 'Monthly salary', date: new Date('2024-01-30'), shopId: 'shop_b', createdBy: users[0].id },
+    { category: 'rental', title: 'Gombora Rent', amount: 15000, description: 'Monthly rent', date: new Date('2024-01-01'), shopId: 'shop_a', createdBy: users[0].id },
+    { category: 'rental', title: 'Hospital Rent', amount: 13000, description: 'Monthly rent', date: new Date('2024-01-01'), shopId: 'shop_b', createdBy: users[0].id },
+    { category: 'electric', title: 'Electric Bill Gombora', amount: 1800, description: '', date: new Date('2024-01-15'), shopId: 'shop_a', createdBy: users[1].id },
+    { category: 'electric', title: 'Electric Bill Hospital', amount: 1500, description: '', date: new Date('2024-01-15'), shopId: 'shop_b', createdBy: users[2].id },
+    { category: 'water', title: 'Water Bill Gombora', amount: 400, description: '', date: new Date('2024-01-12'), shopId: 'shop_a', createdBy: users[1].id },
+    { category: 'water', title: 'Water Bill Hospital', amount: 350, description: '', date: new Date('2024-01-12'), shopId: 'shop_b', createdBy: users[2].id },
+    { category: 'other', title: 'Delivery Motorcycle Fuel', amount: 900, description: 'Fuel for product delivery', date: new Date('2024-01-18'), shopId: null, createdBy: users[0].id }
+  ])
+
   console.log('Seeding complete')
   console.log('Default seeded credentials:')
   console.log('  Admin: username=admin | password=password123')
-  console.log('  Shop A seller: username=shop_one | password=password123')
-  console.log('  Shop B seller: username=shop_two | password=password123')
+  console.log('  Gombora seller: username=gombora | password=password123')
+  console.log('  Hospital seller: username=hospital | password=password123')
   console.log('These values are for local seed data only and should be changed before production.')
   process.exit(0)
 }
